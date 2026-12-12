@@ -49,6 +49,16 @@
     return (first && (first.display || first.code)) || "";
   }
 
+  // Every name a concept carries: its text plus each coding's display.
+  // Joined into one string so a code display ("Sulfamethoxazole") counts
+  // even when the text is a group name ("Sulfonamide (Sulfa) antibiotics").
+  function allNames(concept) {
+    var names = [];
+    if (concept && concept.text) names.push(concept.text);
+    codings(concept).forEach(function (c) { if (c.display) names.push(c.display); });
+    return names.join(" | ");
+  }
+
   function words(text) {
     return String(text || "")
       .toLowerCase()
@@ -63,7 +73,7 @@
   }
 
   function classesOf(text) {
-    var lower = String(text || "").toLowerCase();
+    var lower = String(text || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ");
     return DRUG_CLASSES.filter(function (cls) {
       if (lower.indexOf(cls.name.toLowerCase()) !== -1) return true;
       return cls.members.some(function (m) { return lower.indexOf(m) !== -1; });
@@ -118,8 +128,8 @@
   // Rules, strongest first: same RxNorm code, shared ingredient word,
   // same drug class, known cross-reactive class.
   function matchAllergy(allergy, request) {
-    var allergyName = conceptText(allergy.code);
-    var medName = medicationName(request);
+    var allergyName = allNames(allergy.code);
+    var medName = allNames(medicationConcept(request)) || medicationName(request);
 
     var allergyRx = codings(allergy.code).filter(function (c) { return c.system === RXNORM; }).map(function (c) { return c.code; });
     var medRx = codings(medicationConcept(request)).filter(function (c) { return c.system === RXNORM; }).map(function (c) { return c.code; });

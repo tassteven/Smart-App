@@ -64,3 +64,17 @@ test("salt names do not cause false matches", () => {
   const hit = S.matchAllergy({ code: { text: "Potassium chloride" } }, { medicationCodeableConcept: { text: "Losartan Potassium 50 MG" } });
   assert.equal(hit, null);
 });
+
+test("sandbox sulfa allergy (group text, coded display) flags a sulfamethoxazole order", () => {
+  // Shape copied from the SMART Health IT R4 sandbox (patient 5095411).
+  const allergy = { category: ["medication"], code: { coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "10831", display: "Sulfamethoxazole" }], text: "Sulfonamide (Sulfa) antibiotics" } };
+  const bactrim = { medicationCodeableConcept: { text: "Sulfamethoxazole 800 MG / Trimethoprim 160 MG Oral Tablet" } };
+  assert.ok(S.matchAllergy(allergy, bactrim));
+  const ceftriaxone = { medicationCodeableConcept: { text: "Ceftriaxone 1 g IV q24h" } };
+  assert.equal(S.matchAllergy(allergy, ceftriaxone), null);
+});
+
+test("group name with a parenthesis still matches its class", () => {
+  const hit = S.matchAllergy({ code: { text: "Sulfonamide (Sulfa) antibiotics" } }, { medicationCodeableConcept: { text: "Sulfadiazine 500 MG" } });
+  assert.equal(hit.rule, "same drug class");
+});

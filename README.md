@@ -48,6 +48,20 @@ Settings, Pages, *Deploy from a branch*, `main`, `/ (root)`. `.nojekyll` makes P
 | `tests/safety.test.js` | Node tests for the logic |
 | `style.css`, `health.html`, `.nojekyll` | Styling, hosting smoke check, Pages config |
 
+## Demo patients
+
+Synthetic patients in the public SMART Health IT R4 sandbox, checked on 12 Dec 2026. Open https://tassteven.github.io/Smart-App/launch/launch.html and paste the id into the patient browser search, or pick them there. The sandbox is shared and public, so these records can change.
+
+| State shown | Patient | Id | What you see |
+| --- | --- | --- | --- |
+| Allergies recorded, orders checked | Robert James Miller | `5095411` | Sulfa antibiotic allergy, 5 active orders, no conflict (ceftriaxone is not a sulfonamide) |
+| Allergies recorded, no drug allergy | Dennis Durgan | `0ac13d55-d566-450a-aea0-f6a71f1ad73b` | Food and environment allergies, 6 active orders, none checked as conflicts |
+| Drug allergy, no active orders | Penny Testpatient | `5095676` | Penicillin allergy, "no active medication orders" |
+| No allergy record found | Bret Abdul Hayes | `2a89ee40-606f-4df2-9e77-80aeb1304f4f` | Unknown, not negative; 13 orders marked "not checked" |
+| Refuted allergy left out | Robert Okafor | `5095712` | Penicillin record is refuted, so it is left out and status is unknown |
+
+No sandbox patient has an explicit "no known allergies" record (searched for SNOMED 716186003, 409137002, 428607008, 429625007: zero results), and none with a drug allergy also has a conflicting active order. Those states, and a refused read, are shown on the [test examples page](https://tassteven.github.io/Smart-App/examples.html) with made-up patients.
+
 ## Requirement 1: Working app with a feature beyond the starter
 
 The starter showed a patient summary. This app adds an allergy and medication conflict check with four explicit allergy states.
