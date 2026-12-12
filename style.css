@@ -1,0 +1,28 @@
+body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 42rem; line-height: 1.45; padding: 0 1rem; color: #1a1a1a; }
+h1 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+h2 { font-size: 1.1rem; margin: 1.4rem 0 0.4rem; }
+ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+li { margin-bottom: 0.2rem; }
+small, .muted { color: #555; }
+.identity { color: #333; font-weight: 600; }
+.state { border: 2px solid; border-radius: 8px; padding: 0.8rem 1rem; margin-top: 1rem; }
+.state p { margin: 0.4rem 0; }
+.tag { display: inline-block; font-weight: 700; font-size: 0.9rem; padding: 0.1rem 0.6rem; border-radius: 99px; color: #fff; }
+.recorded { border-color: #b42318; } .recorded .tag { background: #b42318; }
+.nka { border-color: #18794e; } .nka .tag { background: #18794e; }
+.unknown { border-color: #9a6700; background: #fff8e6; } .unknown .tag { background: #9a6700; }
+.failed { border-color: #555; background: #f2f2f2; } .failed .tag { background: #555; }
+.why { font-family: ui-monospace, monospace; font-size: 0.9rem; }
+.note { font-size: 0.92rem; color: #444; }
+.unknown-text { color: #7a5200; font-weight: 600; }
+.conflict { border-left: 5px solid #b42318; background: #fdecea; padding: 0.5rem 0.8rem; margin: 0.5rem 0; }
+.conflict.moderate { border-color: #c4320a; }
+.conflict.weak { border-color: #9a6700; background: #fff8e6; }
+.conflict p { margin: 0 0 0.2rem; }
+.flag, .unchecked { font-size: 0.8rem; font-weight: 700; margin-left: 0.5rem; padding: 0 0.4rem; border-radius: 4px; }
+.flag { background: #b42318; color: #fff; }
+.unchecked { background: #eee; color: #555; }
+.error { color: #8a1f1f; }
+.banner { background: #1d2bd8; color: #fff; padding: 0.6rem 0.9rem; border-radius: 6px; font-weight: 600; }
+.example { border-top: 1px solid #ddd; margin-top: 2rem; padding-top: 0.5rem; }
+footer { margin-top: 2rem; font-size: 0.85rem; color: #555; }

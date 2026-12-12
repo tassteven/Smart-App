@@ -1,31 +1,111 @@
-# SMART Patient App
+# Medication safety check (SMART on FHIR)
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+A clinician-facing SMART on FHIR app that runs on GitHub Pages. A clinician signs in to the SMART Health IT R4 sandbox and picks a synthetic patient. The app reads that patient's allergies and active medication orders, then flags any order that may conflict with a recorded allergy.
+
+Its main job is to be honest about what it does not know. It tells apart four allergy states and never shows a missing or failed read as "no allergies":
+
+| State | When | What the screen says |
+| --- | --- | --- |
+| Allergies recorded | One or more active allergy records | Lists them and checks every active order against them |
+| No known allergies (recorded) | Only a record coded as "no known allergy" (SNOMED CT 716186003 and related) | A recorded negative, with its date |
+| No allergy record found | The search worked and returned no usable records | Unknown, not negative. Medications are listed as "not checked" |
+| Could not read allergies | Network error, 401 or 403 | Unknown, with the reason. Medications are listed as "not checked" |
+
+Built on the course starter app. The starter's patient summary and SMART Health Link were replaced by this check.
+
+## Launch it
+
+**Live app:** https://tassteven.github.io/Smart-App/
+
+1. Open https://tassteven.github.io/Smart-App/launch.html. The page sends you to the SMART Health IT sandbox.
+2. In the sandbox, pick a patient from the list and approve access.
+3. The sandbox sends you back to `index.html`, which shows the check.
+
+Other ways in:
+
+- https://tassteven.github.io/Smart-App/launch/launch.html opens the full patient browser, so you can pick any sandbox patient (for example one with allergies).
+- From the [SMART App Launcher](https://launch.smarthealthit.org/), choose *Patient Standalone Launch*, FHIR R4, and use `https://tassteven.github.io/Smart-App/launch.html` as the App Launch URL. An `iss` on the query string overrides the default sandbox.
+- https://tassteven.github.io/Smart-App/examples.html shows every state with made-up test patients. No sign-in. These are clearly labelled as test data.
+
+### Run locally
+
+Any static file server works, for example `python3 -m http.server 8000`, then open `http://localhost:8000/launch.html`. Logic tests: `node --test tests/safety.test.js` (Node 18 or newer).
+
+### Publish
+
+Settings, Pages, *Deploy from a branch*, `main`, `/ (root)`. `.nojekyll` makes Pages serve the files as they are.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+| `launch.html` | SMART step 1: `FHIR.oauth2.authorize()` |
+| `launch/launch.html` | Same launch, with the full patient browser as a picker |
+| `index.html` | SMART step 2: `FHIR.oauth2.ready()`, then the three FHIR reads |
+| `safety.js` | The check itself: allergy state, matching rules. No network calls |
+| `render.js` | Draws the result. Server values are inserted as text, never HTML |
+| `examples.html`, `tests/fixtures.js` | Labelled test examples of every state |
+| `tests/safety.test.js` | Node tests for the logic |
+| `style.css`, `health.html`, `.nojekyll` | Styling, hosting smoke check, Pages config |
 
-## Publish and verify
+## Requirement 1: Working app with a feature beyond the starter
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
+The starter showed a patient summary. This app adds an allergy and medication conflict check with four explicit allergy states.
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+- Conflict check: `assess()` and `matchAllergy()` in `safety.js`.
+- Matching rules, strongest first: same RxNorm code; same ingredient name in both (for example "penicillin"); same drug class from a short table (`DRUG_CLASSES` in `safety.js`); and one known cross-reactive pair (penicillins and cephalosporins), flagged as weak.
+- Every flag shows which rule fired and its strength, and is worded "may conflict", so a clinician can judge it.
+- Deployed on GitHub Pages at the link above.
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+## Requirement 2: FHIR data retrieval
 
-## Patient sign-in
+`readAll()` in `index.html` makes three reads against the SMART Health IT R4 sandbox, all for the patient chosen at sign-in:
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
+- `Patient` via `client.patient.read()`
+- `AllergyIntolerance?patient={id}&_count=100`
+- `MedicationRequest?patient={id}&status=active&_count=100`
+
+`search()` in `index.html` returns `{ ok, items, truncated }` on success and `{ ok: false, status, error }` on failure.
+
+## Requirement 3: SMART authorization
+
+All of it is in `launch.html` (step 1) and the top of the script in `index.html` (step 2).
+
+| Item | Value | Where |
+| --- | --- | --- |
+| Launch type | Standalone launch, patient picked during sign-in (`launch/patient`) | `launch.html` |
+| `iss` | `https://launch.smarthealthit.org/v/r4/sim/<options>/fhir` (R4 sandbox); an `iss` query parameter overrides it | `launch.html`, `sandboxIss` |
+| Client ID | `my_web_app` (public client, no secret) | `launch.html`, `clientId` |
+| Scopes | `launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/MedicationRequest.read` | `launch.html`, `scope` |
+| Redirect URI | `index.html` (fhirclient makes it absolute) | `launch.html`, `redirectUri` |
+| `authorize()` | `FHIR.oauth2.authorize({...})` sends the browser to the sandbox authorize endpoint with state and PKCE | `launch.html` |
+| `ready()` | `FHIR.oauth2.ready()` checks `state` and exchanges the authorization `code` for an access token at the token endpoint | `index.html` |
+
+Flow: `launch.html` calls `authorize()`; the sandbox signs in and returns `?code=...&state=...` to `index.html`; `ready()` swaps the code for a token (authorization-code grant); every `client.request()` then carries the token.
+
+## Requirement 4: Accurate display, missing data is not a negative
+
+- **No allergy record is not "no known allergies".** Only a record coded as no known allergy (`NO_KNOWN_ALLERGY` in `safety.js`) becomes the green "No known allergies (recorded)" state. Zero records becomes the amber "No allergy record found, unknown" state (`assess()` in `safety.js`).
+- **A failed read is not empty.** The starter's `search()` caught every error and returned `[]`, so a refused read showed "None recorded". Now a failure keeps its status and shows "Could not read allergies" with the reason (`search()` in `index.html`, `describeError()` in `safety.js`).
+- **No check without data.** Conflicts are only computed when allergies are recorded and medications were read. Otherwise the screen says "Not checked" and marks each order "not checked" (`render.js`).
+- **No false comfort.** "None found" says that it is only by this app's rules and not proof of safety.
+- Allergies that are entered in error, refuted, inactive or resolved are listed as left out, with the reason. Food and environment allergies are listed but not matched against drugs.
+- If a search has more results than one page, the screen says so.
+
+## Requirement 5: Synthetic data, secrets, limitations
+
+**Synthetic data.** All patient data comes from the public SMART Health IT sandbox, which holds synthetic (Synthea) patients. The test examples page uses made-up patients labelled as test data. No real patient data is used.
+
+**Secrets.** The app is a public client: there is no client secret anywhere in the code. The authorization code is exchanged with PKCE. The access token stays in the browser's `sessionStorage` (fhirclient default) and is cleared on sign-out. There is no backend and nothing is sent anywhere except the sandbox. Scopes are read-only and limited to the three resource types used.
+
+**Limitations.**
+
+- Not clinical decision support. A demonstration on synthetic data only.
+- Matching is RxNorm code, ingredient name and a small class table. It misses brand names, most combination products, drugs given as `medicationReference` without a display name, and most cross-reactivity. A real product would use a drug knowledge base.
+- Only the first 100 records per search are read. The screen says when more exist.
+- Synthea patients rarely have an explicit "no known allergies" record, so that state is also shown on the test examples page.
+- Depends on the public sandbox being up. If it is down, the screen shows "Could not read".
+
+## Requirement 6: Kill the Clipboard
+
+Requirement 6: Not applicable. This app is clinician-facing, not patient-facing. The starter's SMART Health Link button was removed.

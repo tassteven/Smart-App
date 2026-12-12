@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test examples | Medication safety check</title>
+  <script src="./safety.js"></script>
+  <script src="./render.js"></script>
+  <script src="./tests/fixtures.js"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <h1>Test examples</h1>
+    <p class="banner">TEST DATA. These patients are made up and do not come from the sandbox. They show every screen state using the same code the live app runs.</p>
+    <p>Some states, such as an explicit "no known allergies" record or a refused read, are hard to get from the public sandbox, so they are shown here. <a href="./">Back to the app</a></p>
+    <div id="examples"></div>
+  </main>
+  <script>
+    var host = document.getElementById("examples");
+    Fixtures.forEach(function (fx) {
+      var wrap = document.createElement("section");
+      wrap.className = "example";
+      var h = document.createElement("h2");
+      h.textContent = "Test example: " + fx.title;
+      var body = document.createElement("div");
+      wrap.appendChild(h);
+      wrap.appendChild(body);
+      host.appendChild(wrap);
+      SafetyView.render(body, fx.patient, SafetyCheck.assess(fx.allergies, fx.medications));
+    });
+  </script>
+</body>
+</html>

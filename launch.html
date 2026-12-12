@@ -3,16 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | Medication safety check</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
+    <h1>Starting sign-in…</h1>
+    <p>You are leaving this page for the SMART sandbox. Pick a synthetic patient there, then the sandbox sends you back here.</p>
     <p id="error"></p>
   </main>
   <script>
+    // SMART step 1 of 2 (step 2 is FHIR.oauth2.ready() in index.html).
+    // Launch type: standalone launch, patient picked during sign-in
+    // (launch/patient scope). Grant: OAuth 2.0 authorization code. fhirclient
+    // adds PKCE and state, redirects to the sandbox's authorize endpoint, and
+    // ready() later exchanges the returned code for an access token.
+    //
     // Patient standalone against the SMART Health IT R4 sandbox.
     // The sandbox reads the "/sim/..." segment and shows a patient login
     // because the launch type is patient-standalone (the 3 below).
@@ -35,7 +41,8 @@
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
       // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
+      // Read-only access to only the three resource types this app uses.
+      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/MedicationRequest.read",
       // Must be this app's index.html. fhir-client turns the relative URL
       // into the full GitHub Pages URL before sending it.
       redirectUri: "index.html",
